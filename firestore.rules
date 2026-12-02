@@ -1,0 +1,208 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlotId(saveId) {
+      return saveId in ['autosave', 'slot_1', 'slot_2'];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidSaveDataMap(m) {
+      return m is map
+        && m.keys().hasAll([
+          'version',
+          'platform',
+          'bloomEnabled',
+          'timeOfDay',
+          'worldHour',
+          'weather',
+          'activeProtagonist',
+          'playerX',
+          'playerY',
+          'playerZ',
+          'playerYaw',
+          'cash',
+          'health',
+          'armor',
+          'nitro',
+          'saltBags',
+          'storyChapterIndex',
+          'storyCompleted',
+          'activeTool',
+          'flashlightOn',
+          'radioStation',
+          'inVehicle',
+          'collectedPackages',
+          'collectedSalvages',
+          'clearedSpeedTraps',
+          'vehicles'
+        ])
+        && m.keys().hasOnly([
+          'version',
+          'platform',
+          'bloomEnabled',
+          'timeOfDay',
+          'worldHour',
+          'weather',
+          'activeProtagonist',
+          'ahhaiPos',
+          'xiaolanPos',
+          'playerX',
+          'playerY',
+          'playerZ',
+          'playerYaw',
+          'cash',
+          'health',
+          'armor',
+          'nitro',
+          'saltBags',
+          'storyChapterIndex',
+          'storyCompleted',
+          'activeTool',
+          'flashlightOn',
+          'radioStation',
+          'lastDrivenVehicleId',
+          'inVehicle',
+          'gpsTarget',
+          'collectedPackages',
+          'collectedSalvages',
+          'clearedSpeedTraps',
+          'vehicles'
+        ])
+        && m.version is int && m.version == 1
+        && m.platform in ['desktop', 'tablet', 'mobile']
+        && m.bloomEnabled is bool
+        && m.timeOfDay in ['sunset', 'noon', 'night']
+        && m.worldHour is number && m.worldHour >= 0 && m.worldHour <= 24
+        && m.weather in ['clear', 'overcast', 'thunderstorm', 'haze']
+        && m.activeProtagonist in ['ahhai', 'xiaolan']
+        && m.playerX is number && m.playerX >= -5000 && m.playerX <= 6000
+        && m.playerY is number && m.playerY >= -50 && m.playerY <= 500
+        && m.playerZ is number && m.playerZ >= -6000 && m.playerZ <= 15000
+        && m.playerYaw is number
+        && m.cash is number && m.cash >= 0 && m.cash <= 999999999
+        && m.health is number && m.health >= 0 && m.health <= 100
+        && m.armor is number && m.armor >= 0 && m.armor <= 100
+        && m.nitro is number && m.nitro >= 0 && m.nitro <= 100
+        && m.saltBags is int && m.saltBags >= 0 && m.saltBags <= 9999
+        && m.storyChapterIndex is int && m.storyChapterIndex >= 0 && m.storyChapterIndex <= 18
+        && m.storyCompleted is bool
+        && m.activeTool in ['unarmed', 'flashlight', 'camera', 'lockpick_kit', 'oyster_meal']
+        && m.flashlightOn is bool
+        && m.radioStation in ['auto', 'chill', 'synthwave', 'folk', 'hiphop', 'off']
+        && m.inVehicle is bool
+        && (!('ahhaiPos' in m) || (m.ahhaiPos is map && m.ahhaiPos.keys().hasAll(['x', 'y', 'z', 'yaw']) && m.ahhaiPos.keys().hasOnly(['x', 'y', 'z', 'yaw']) && m.ahhaiPos.x is number && m.ahhaiPos.y is number && m.ahhaiPos.z is number && m.ahhaiPos.yaw is number))
+        && (!('xiaolanPos' in m) || (m.xiaolanPos is map && m.xiaolanPos.keys().hasAll(['x', 'y', 'z', 'yaw']) && m.xiaolanPos.keys().hasOnly(['x', 'y', 'z', 'yaw']) && m.xiaolanPos.x is number && m.xiaolanPos.y is number && m.xiaolanPos.z is number && m.xiaolanPos.yaw is number))
+        && (!('lastDrivenVehicleId' in m) || m.lastDrivenVehicleId == null || (m.lastDrivenVehicleId is int && m.lastDrivenVehicleId >= 1 && m.lastDrivenVehicleId <= 9999))
+        && (!('gpsTarget' in m) || m.gpsTarget == null || (m.gpsTarget is map && m.gpsTarget.keys().hasAll(['x', 'z', 'name']) && m.gpsTarget.keys().hasOnly(['x', 'z', 'name']) && m.gpsTarget.x is number && m.gpsTarget.z is number && m.gpsTarget.name is string && m.gpsTarget.name.size() >= 1 && m.gpsTarget.name.size() <= 64))
+        && m.collectedPackages is list && m.collectedPackages.size() <= 30
+        && (m.collectedPackages.size() == 0 || m.collectedPackages[0] is int)
+        && m.collectedSalvages is list && m.collectedSalvages.size() <= 20
+        && (m.collectedSalvages.size() == 0 || m.collectedSalvages[0] is int)
+        && m.clearedSpeedTraps is list && m.clearedSpeedTraps.size() <= 20
+        && (m.clearedSpeedTraps.size() == 0 || m.clearedSpeedTraps[0] is int)
+        && m.vehicles is list && m.vehicles.size() <= 12
+        && (m.vehicles.size() == 0 || m.vehicles[0] is map);
+    }
+
+    function isValidSaveSlot(data, userId, saveId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'slotId',
+          'slotLabel',
+          'protagonist',
+          'district',
+          'storyChapter',
+          'cash',
+          'packagesFound',
+          'salvageFound',
+          'saveData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'slotId',
+          'slotLabel',
+          'protagonist',
+          'district',
+          'storyChapter',
+          'cash',
+          'packagesFound',
+          'salvageFound',
+          'saveData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.slotId is string
+        && data.slotId == saveId
+        && isValidSlotId(data.slotId)
+        && data.slotLabel is string && data.slotLabel.size() >= 1 && data.slotLabel.size() <= 40
+        && data.protagonist in ['ahhai', 'xiaolan']
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 64
+        && data.storyChapter is int && data.storyChapter >= 1 && data.storyChapter <= 18
+        && data.cash is number && data.cash >= 0 && data.cash <= 999999999
+        && data.packagesFound is int && data.packagesFound >= 0 && data.packagesFound <= 30
+        && data.salvageFound is int && data.salvageFound >= 0 && data.salvageFound <= 20
+        && isValidSaveDataMap(data.saveData)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/saves/{saveId} {
+      allow get: if isOwner(userId) && isValidSlotId(saveId);
+      allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && existing().ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidSlotId(saveId)
+        && isValidSaveSlot(incoming(), userId, saveId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidSlotId(saveId)
+        && isValidSaveSlot(incoming(), userId, saveId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().slotId == existing().slotId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slotLabel',
+          'protagonist',
+          'district',
+          'storyChapter',
+          'cash',
+          'packagesFound',
+          'salvageFound',
+          'saveData',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidSlotId(saveId);
+    }
+  }
+}

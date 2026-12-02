@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "SaveSlot": {
+      "title": "SaveSlot",
+      "description": "Cloud save slot containing a player's Budai Coast progress, inventory, story chapter, and vehicle state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated owner UID"
+        },
+        "slotId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^(autosave|slot_1|slot_2)$",
+          "description": "Save slot identifier"
+        },
+        "slotLabel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Display label for the save slot"
+        },
+        "protagonist": {
+          "type": "string",
+          "enum": ["ahhai", "xiaolan"],
+          "description": "Active protagonist ID"
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Current township district name"
+        },
+        "storyChapter": {
+          "type": "number",
+          "description": "Current story chapter (1 to 18)"
+        },
+        "cash": {
+          "type": "number",
+          "description": "Player cash balance"
+        },
+        "packagesFound": {
+          "type": "number",
+          "description": "Count of collected oyster packages"
+        },
+        "salvageFound": {
+          "type": "number",
+          "description": "Count of recovered sea salvage crates"
+        },
+        "saveData": {
+          "type": "object",
+          "description": "Structured Budai Coast save payload stored as a native map"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "slotId",
+        "slotLabel",
+        "protagonist",
+        "district",
+        "storyChapter",
+        "cash",
+        "packagesFound",
+        "salvageFound",
+        "saveData",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saves/{saveId}": {
+      "schema": {
+        "$ref": "#/entities/SaveSlot"
+      },
+      "description": "Per-user cloud save slots (autosave, slot_1, slot_2) owned exclusively by the authenticated user."
+    }
+  }
+}
